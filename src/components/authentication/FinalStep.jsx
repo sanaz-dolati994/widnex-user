@@ -16,14 +16,12 @@ import Text from '../../core/utils/Text'
 import { useClaimKyc, useProfileQuery } from '../../core/services/react-query/useProfileQuery'
 
 const FinalStep = () => {
-	const { data: profile } = useProfileQuery()
-
+	const { data: profile, isLoading } = useProfileQuery()
+	const { mutate: claimKyc } = useClaimKyc()
 	const navigate = useNavigate()
-	const onSubmitClicked = () => {
-		navigate('/dashboard')
-	}
 
-	const status = {
+	/* -------------------- STATUS MAP -------------------- */
+	const STATUS_MAP = {
 		PENDING: {
 			icon: <ReviewIcon size={28} />,
 			color: '#ffc800',
@@ -50,11 +48,27 @@ const FinalStep = () => {
 		},
 	}
 
-	const { mutate: claimKyc } = useClaimKyc()
-	useEffect(() => {
-		if (profile?.status === 'CREATED') claimKyc()
-	}, [])
+	/* -------------------- SAFE STATUS -------------------- */
+	const currentStatus = STATUS_MAP?.[profile?.status] || STATUS_MAP.CREATED
 
+	/* -------------------- EFFECT -------------------- */
+	useEffect(() => {
+		if (profile?.status === 'CREATED') {
+			claimKyc()
+		}
+	}, [profile?.status, claimKyc])
+
+	/* -------------------- HANDLERS -------------------- */
+	const onSubmitClicked = () => {
+		navigate('/dashboard')
+	}
+
+	/* -------------------- LOADING STATE -------------------- */
+	if (isLoading || !profile) {
+		return null
+	}
+
+	/* -------------------- RENDER -------------------- */
 	return (
 		<div className='w-full lg:w-1/2 lg:mx-auto mt-5'>
 			<div className='mb-5'>
@@ -64,29 +78,28 @@ const FinalStep = () => {
 					<Text tid='step5-heading' className='font-semibold' />
 				</h2>
 			</div>
+
 			<FlexColumn style={{ alignItems: 'center' }}>
 				<FinalIcon className='mt-5'>
 					<FaRegAddressCard size={92} color='#c3c5b7' />
-					{profile?.status === 'VERIFIED' && <CheckBg size={42} />}
-					{!!profile ? status[profile.status].icon : null}
+					{profile.status === 'VERIFIED' && <CheckBg size={42} />}
+					{currentStatus.icon}
 				</FinalIcon>
-				<MeliTitle
-					margin='15px 0 0 0'
-					color={status[profile.status || 'CREATED'].color}
-					fontSize='0.9rem'
-				>
-					<Text tid={!!profile ? status[profile.status].tid : ''} />
+
+				<MeliTitle margin='15px 0 0 0' color={currentStatus.color} fontSize='0.9rem'>
+					<Text tid={currentStatus.tid} />
 				</MeliTitle>
 
 				<MeliTitle
 					margin='15px 0 0 0'
 					fontSize='0.9rem'
-					className=' flex items-center gap-x-1 font-bold text-lg text-heading dark:text-pColor'
+					className='flex items-center gap-x-1 font-bold text-lg text-heading dark:text-pColor'
 				>
-					{profile?.firstName}
+					{profile.firstName}
 					<Text tid='dear' />
 					{'!'}
 				</MeliTitle>
+
 				<MeliTitle
 					margin='15px 0 0 0'
 					fontSize='0.8rem'
@@ -96,19 +109,17 @@ const FinalStep = () => {
 							: ''
 					} text-center w-3/4 mx-auto text-heading dark:text-pColor`}
 				>
-					<Text
-						tid={!!profile ? status[profile.status].desc : ''}
-						className='font-semibold text-sm'
-					/>
+					<Text tid={currentStatus.desc} className='font-semibold text-sm' />
 				</MeliTitle>
-				{profile?.status !== 'PENDING' && (
+
+				{profile.status !== 'PENDING' && (
 					<MeliTitle margin='10px 0 0 0' fontSize='1rem'>
 						<Text tid='finalFooter' className='text-sm text-heading dark:text-pColor' />
 					</MeliTitle>
 				)}
 
 				<ButtonContainer>
-					<NextStep active={true} onClick={onSubmitClicked}>
+					<NextStep active onClick={onSubmitClicked}>
 						<Text tid='back-to-dashboard' />
 					</NextStep>
 				</ButtonContainer>
